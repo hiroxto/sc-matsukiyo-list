@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -67,6 +68,15 @@ type Store struct {
 	Payments      []InformationAndIcon `json:"payments"`
 }
 
+// checkStatus レスポンスのステータスコードが200以外の場合にエラーを返す。
+func checkStatus(res *http.Response) error {
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s が %s を返しました", res.Request.URL, res.Status)
+	}
+
+	return nil
+}
+
 // getStores 店舗一覧を取得する。
 func getStores() ([]RawStore, error) {
 	var rawStores []RawStore
@@ -87,9 +97,13 @@ func getStores() ([]RawStore, error) {
 		return nil, err
 	}
 
-	body, err := io.ReadAll(storesResponse.Body)
 	defer storesResponse.Body.Close()
 
+	if err := checkStatus(storesResponse); err != nil {
+		return nil, err
+	}
+
+	body, err := io.ReadAll(storesResponse.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -121,9 +135,13 @@ func getStoreAttributes() (StoreAttributes, error) {
 		return StoreAttributes{}, err
 	}
 
-	body, err := io.ReadAll(storeAttributesResponse.Body)
 	defer storeAttributesResponse.Body.Close()
 
+	if err := checkStatus(storeAttributesResponse); err != nil {
+		return StoreAttributes{}, err
+	}
+
+	body, err := io.ReadAll(storeAttributesResponse.Body)
 	if err != nil {
 		return StoreAttributes{}, err
 	}
